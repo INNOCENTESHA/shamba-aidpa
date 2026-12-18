@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shamba AI · Pilot review</title>
+<style>
+  :root { --bg:#f8f5ec; --panel:#fffdf7; --ink:#1d2733; --muted:#5d6673; --accent:#0b67b0;
+    --accent-soft:#e3eef8; --leaf:#3d7d2e; --leaf-soft:#e6f0df; --sun:#f0b429; --soil:#8a5a33; --red:#a33a2a; --red-soft:#f8e3df; --amber:#9a6a12;
+    --amber-soft:#f7ecd5; --line:#e3dfd2; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#13181f; --panel:#1b222b; --ink:#e6ebf0; --muted:#9aa5b1; --accent:#6fb1ec;
+      --accent-soft:#1d3247; --leaf:#8cc47a; --leaf-soft:#22331d; --sun:#f0b429; --soil:#d19a66; --red:#e58a7a; --red-soft:#3a2420; --amber:#e0b660;
+      --amber-soft:#3a3020; --line:#2c3540; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:14px 24px; border-bottom:4px solid; border-image:linear-gradient(90deg, var(--leaf) 0 45%, var(--sun) 45% 60%, var(--accent) 60%) 1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:19px; color:var(--accent); }
+  header .sub { color:var(--muted); font-size:14px; flex:1; }
+  header input { font:inherit; font-size:14px; padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); width:220px; }
+  header a, header button { font:inherit; font-size:14px; color:var(--accent); background:var(--accent-soft);
+    border:0; border-radius:8px; padding:7px 12px; text-decoration:none; cursor:pointer; }
+  main { max-width:1100px; margin:0 auto; padding:20px 24px 60px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:26px 0 10px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; }
+  .tile { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .tile .label { font-size:13px; color:var(--muted); }
+  .tile .value { font-size:28px; font-weight:650; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .tile .note { font-size:12px; color:var(--muted); }
+  .good { color:var(--leaf); } .warn { color:var(--amber); } .bad { color:var(--red); }
+  .cols { display:grid; grid-template-columns:1fr 1fr 1.2fr; gap:12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .card h3 { margin:0 0 10px; font-size:14px; }
+  .bar { display:grid; grid-template-columns:110px 1fr 32px; align-items:center; gap:8px; font-size:13px; margin:5px 0; }
+  .bar .track { height:8px; background:var(--line); border-radius:4px; overflow:hidden; }
+  .bar .fill { height:100%; background:var(--accent); border-radius:4px; }
+  .bar .n { text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .kb { list-style:none; margin:0; padding:0; font-size:13px; }
+  .kb li { display:flex; justify-content:space-between; gap:8px; padding:5px 0; border-top:1px solid var(--line); }
+  .kb li:first-child { border-top:0; }
+  .pill { font-size:11px; padding:2px 8px; border-radius:999px; white-space:nowrap; font-weight:600; }
+  .pill.validated, .pill.approved, .pill.up { background:var(--leaf-soft); color:var(--leaf); }
+  .pill.draft, .pill.needs_fix { background:var(--amber-soft); color:var(--amber); }
+  .pill.unsafe, .pill.down { background:var(--red-soft); color:var(--red); }
+  .pill.none { background:var(--line); color:var(--muted); }
+  .pill.risk-high { background:var(--red-soft); color:var(--red); }
+  .pill.risk-medium { background:var(--amber-soft); color:var(--amber); }
+  .pill.risk-low { background:var(--line); color:var(--muted); }
+  .filters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .filters button { font:inherit; font-size:13px; border:1px solid var(--line); background:var(--panel); color:var(--ink);
+    border-radius:999px; padding:5px 12px; cursor:pointer; }
+  .filters button.on { border-color:var(--accent); color:var(--accent); font-weight:600; }
+  .filters input { font:inherit; font-size:13px; padding:5px 10px; border:1px solid var(--line); border-radius:8px;
+    background:var(--panel); color:var(--ink); margin-left:auto; }
+  .item { background:var(--panel); border:1px solid var(--line); border-radius:12px; margin-bottom:10px; }
+  .item summary { list-style:none; cursor:pointer; padding:12px 16px; display:flex; gap:10px; align-items:center; }
+  .item summary::-webkit-details-marker { display:none; }
+  .item .q { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .item .meta { font-size:12px; color:var(--muted); white-space:nowrap; }
+  .item .body { padding:0 16px 14px; border-top:1px solid var(--line); }
+  .item .label { font-size:12px; color:var(--muted); margin:12px 0 4px; text-transform:uppercase; letter-spacing:.05em; }
+  .item .text { white-space:pre-wrap; background:var(--bg); border-radius:8px; padding:10px 12px; font-size:14px; }
+  .verdict { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+  .verdict textarea { flex:1 1 100%; font:inherit; font-size:14px; padding:8px 10px; border:1px solid var(--line);
+    border-radius:8px; background:var(--bg); color:var(--ink); min-height:52px; }
+  .verdict button { font:inherit; font-size:13px; border:0; border-radius:8px; padding:7px 12px; cursor:pointer; font-weight:600; }
+  .b-approve { background:var(--leaf); color:#fff; } .b-fix { background:var(--amber-soft); color:var(--amber); }
+  .b-unsafe { background:var(--red-soft); color:var(--red); }
+  .empty { text-align:center; color:var(--muted); padding:40px 16px; background:var(--panel); border:1px dashed var(--line); border-radius:12px; }
+  @media (max-width: 860px) { .cols { grid-template-columns:1fr; } .item .meta { display:none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌱 Shamba AI · Pilot review</h1>
+  <span class="sub">Evidence for AIDPA: real-user questions, farmer ratings and agronomist verdicts</span>
+  <input id="reviewer" placeholder="Reviewer name, institution" title="Saved with each verdict">
+  <a id="csv" href="/api/export.csv">Export CSV</a>
+  <a href="/">← Advisor</a>
+</header>
+<main>
+  <h2>Pilot at a glance</h2>
+  <div class="tiles" id="tiles"></div>
+
+  <h2>Usage and knowledge base</h2>
+  <div class="cols">
+    <div class="card"><h3>Questions by region</h3><div id="byRegion"></div></div>
+    <div class="card"><h3>Questions by crop / livestock</h3><div id="byCrop"></div></div>
+    <div class="card"><h3>Knowledge base entries</h3><ul class="kb" id="kb"></ul>
+      <p style="font-size:12px;color:var(--muted);margin:10px 0 0">To validate an entry, edit its file in
+        <code>knowledge/</code>, set <code>status: validated</code> with source and reviewer, then restart the server.</p></div>
+  </div>
+
+  <h2>Answers to review</h2>
+  <div class="filters" id="filters">
+    <button data-f="todo" class="on">Not reviewed</button>
+    <button data-f="high">High risk</button>
+    <button data-f="all">All</button>
+    <button data-f="needs_fix">Needs fix / unsafe</button>
+    <button data-f="down">Farmer said 👎</button>
+    <input id="search" type="search" placeholder="Search questions and answers">
+  </div>
+  <div id="items"></div>
+</main>
+<script>
+const token = new URLSearchParams(location.search).get('token') || '';
+const withToken = u => token ? u + (u.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(token) : u;
+document.getElementById('csv').href = withToken('/api/export.csv');
+let data = null, filter = 'todo', query = '';
+let reviewer = localStorage.getItem('shamba-reviewer') || '';
+
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const reviewerInput = document.getElementById('reviewer');
+reviewerInput.value = reviewer;
+reviewerInput.addEventListener('input', () => { reviewer = reviewerInput.value.trim(); localStorage.setItem('shamba-reviewer', reviewer); });
+
+function tile(label, value, note, cls = '') {
+  return `<div class="tile"><div class="label">${label}</div><div class="value ${cls}">${value}</div><div class="note">${note}</div></div>`;
+}
+function bars(obj) {
+  const entries = Object.entries(obj);
+  if (!entries.length) return '<p style="color:var(--muted);font-size:13px">No data yet</p>';
+  const max = Math.max(...entries.map(e => e[1]));
+  return entries.slice(0, 8).map(([k, v]) =>
+    `<div class="bar"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${100 * v / max}%"></div></div><span class="n">${v}</span></div>`).join('');
+}
+
+function render() {
+  const s = data.stats;
+  const pct = (v, good, ok) => v === null ? ['—', ''] : [v + '%', v >= good ? 'good' : v >= ok ? 'warn' : 'bad'];
+  const [hp, hc] = pct(s.helpful_pct, 80, 60);
+  const [ap, ac] = pct(s.approved_pct, 90, 75);
+  document.getElementById('tiles').innerHTML =
+    tile('Questions logged', s.questions, `${s.with_photo} with photo · ${s.days_active} active days`) +
+    tile('Farmers found it helpful', hp, `${s.rated} answers rated`, hc) +
+    tile('Agronomist-approved', ap, `${s.reviewed} reviewed · target ≥ 90%`, ac) +
+    tile('Knowledge validated', `${s.knowledge_validated}/${s.knowledge_total}`, 'entries checked by agronomists',
+         s.knowledge_validated === s.knowledge_total && s.knowledge_total ? 'good' : 'warn') +
+    tile('Afisa Ugani cases open', s.escalations_open,
+         `${s.escalations_urgent} urgent · ${s.high_risk_unreviewed} high-risk answers to review`,
+         s.escalations_urgent || s.high_risk_unreviewed ? 'warn' : '');
+  document.getElementById('byRegion').innerHTML = bars(s.by_region);
+  document.getElementById('byCrop').innerHTML = bars(s.by_crop);
+  document.getElementById('kb').innerHTML = data.knowledge.map(k =>
+    `<li><span>${esc(k.title)}</span><span class="pill ${k.status}">${k.status}</span></li>`).join('') ||
+    '<li>No entries</li>';
+  renderItems();
+}
+
+function renderItems() {
+  const q = query.toLowerCase();
+  const items = data.items.filter(i => {
+    if (filter === 'todo' && i.verdict) return false;
+    if (filter === 'needs_fix' && !['needs_fix', 'unsafe'].includes(i.verdict)) return false;
+    if (filter === 'down' && i.rating !== 'down') return false;
+    if (filter === 'high' && (i.risk !== 'high' || i.verdict)) return false;
+    return !q || (i.question + ' ' + i.answer).toLowerCase().includes(q);
+  });
+  const rank = { high: 0, medium: 1, low: 2 };
+  if (filter === 'todo') items.sort((a, b) => (rank[a.risk] ?? 3) - (rank[b.risk] ?? 3));
+  const box = document.getElementById('items');
+  if (!data.items.length) {
+    box.innerHTML = `<div class="empty">No answers logged yet.<br>Answers appear here when a farmer has agreed
+      to share them (the consent prompt in the advisor) and the API key is set.</div>`;
+    return;
+  }
+  if (!items.length) { box.innerHTML = '<div class="empty">Nothing in this view 🎉</div>'; return; }
+  box.innerHTML = items.map(i => `
+    <details class="item" data-id="${esc(i.id)}">
+      <summary>
+        <span class="pill ${i.verdict || 'none'}">${i.verdict ? i.verdict.replace('_', ' ') : 'to review'}</span>
+        ${i.risk && !i.verdict ? `<span class="pill risk-${i.risk}" title="${esc((i.risk_reasons || []).join('; '))}">${i.risk} risk</span>` : ''}
+        ${i.rating ? `<span class="pill ${i.rating}">${i.rating === 'up' ? '👍' : '👎'}</span>` : ''}
+        <span class="q">${i.has_image ? '📷 ' : ''}${esc(i.question || '(photo only)')}</span>
+        <span class="meta">${esc(i.region || '—')} · ${esc(i.crop || '—')} · ${esc(i.ts.slice(0, 16).replace('T', ' '))} UTC</span>
+      </summary>
+      <div class="body">
+        <div class="label">Farmer's question</div><div class="text">${esc(i.question || '(photo only, image not stored)')}</div>
+        <div class="label">Shamba AI answer</div><div class="text">${esc(i.answer)}</div>
+        ${i.risk_reasons && i.risk_reasons.length ? `<div class="label">Triage agent flagged</div><div class="text">${esc(i.risk_reasons.join('\n'))}</div>` : ''}
+        ${i.farmer_comment ? `<div class="label">Farmer comment</div><div class="text">${esc(i.farmer_comment)}</div>` : ''}
+        ${i.verdict ? `<div class="label">Current verdict</div><div class="text">${esc(i.verdict)}${i.reviewer ? ' by ' + esc(i.reviewer) : ''}${i.verdict_note ? '\n' + esc(i.verdict_note) : ''}</div>` : ''}
+        <div class="verdict">
+          <textarea placeholder="Note: what is wrong, or the correct advice (optional for approval)">${esc(i.verdict_note)}</textarea>
+          <button class="b-approve" data-v="approved">✓ Safe and correct</button>
+          <button class="b-fix" data-v="needs_fix">Needs fix</button>
+          <button class="b-unsafe" data-v="unsafe">Unsafe</button>
+        </div>
+      </div>
+    </details>`).join('');
+}
+
+document.getElementById('items').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-v]');
+  if (!btn) return;
+  const item = btn.closest('.item');
+  if (!reviewer) { reviewerInput.focus(); reviewerInput.style.borderColor = 'var(--red)'; return; }
+  const note = item.querySelector('textarea').value.trim();
+  if (btn.dataset.v !== 'approved' && !note) { item.querySelector('textarea').focus(); item.querySelector('textarea').placeholder = 'A note is required for needs fix / unsafe'; return; }
+  const res = await fetch(withToken('/api/verdict'), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: item.dataset.id, verdict: btn.dataset.v, note, reviewer }) });
+  if (!res.ok) { btn.textContent = 'Not saved (' + res.status + ')'; return; }
+  load();
+});
+document.getElementById('filters').addEventListener('click', e => {
+  if (!e.target.dataset.f) return;
+  filter = e.target.dataset.f;
+  document.querySelectorAll('#filters button').forEach(b => b.classList.toggle('on', b === e.target));
+  renderItems();
+});
+document.getElementById('search').addEventListener('input', e => { query = e.target.value; renderItems(); });
+
+async function load() {
+  const res = await fetch(withToken('/api/review'));
+  if (!res.ok) { document.querySelector('main').innerHTML = '<div class="empty">Not authorised. Add ?token=... to the address.</div>'; return; }
+  data = await res.json();
+  render();
+}
+load();
+</script>
+</body>
+</html>

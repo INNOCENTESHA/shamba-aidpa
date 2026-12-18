@@ -1,0 +1,21 @@
+# Secrets: never commit keys. Set ANTHROPIC_API_KEY in the environment instead.
+*API Key*.txt
+*api_key*
+*.key
+.env
+.env.*
+!.env.example
+
+# Local-only material (kept out of the public repo)
+reports/
+*.zip
+*.pdf
+
+# Runtime data written by app.py (SHAMBA_DATA_DIR defaults to ./data)
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/

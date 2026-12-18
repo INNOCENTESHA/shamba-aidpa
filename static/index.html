@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shamba AI · Mshauri wa Kilimo</title>
+<style>
+  :root {
+    --bg: #f8f5ec; --panel: #fffdf7; --ink: #1d2733; --muted: #5d6673;
+    --accent: #0b67b0; --accent-soft: #e3eef8; --leaf: #3d7d2e; --leaf-soft: #e6f0df;
+    --sun: #f0b429; --soil: #8a5a33; --line: #e3dfd2;
+    --user: #0b67b0; --user-ink: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#13181f; --panel:#1b222b; --ink:#e6ebf0; --muted:#9aa5b1;
+      --accent:#6fb1ec; --accent-soft:#1d3247; --leaf:#8cc47a; --leaf-soft:#22331d;
+      --sun:#f0b429; --soil:#d19a66; --line:#2c3540;
+      --user:#1f6fb5; --user-ink:#fff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:var(--bg); color:var(--ink); height:100vh; display:flex; flex-direction:column; }
+  header { padding:14px 20px; display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;
+    border-bottom:4px solid; border-image:linear-gradient(90deg, var(--leaf) 0 45%, var(--sun) 45% 60%, var(--accent) 60%) 1; }
+  header h1 { margin:0; font-size:20px; color:var(--accent); }
+  header span { color:var(--muted); font-size:14px; }
+  main { flex:1; display:grid; grid-template-columns: 270px 1fr; min-height:0; }
+  aside { border-right:1px solid var(--line); padding:18px; overflow:auto; background:var(--panel); }
+  aside h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 12px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:12px 0 4px; }
+  select, input[type=text] { width:100%; padding:8px 10px; border:1px solid var(--line);
+    border-radius:8px; background:var(--bg); color:var(--ink); font:inherit; }
+  .hint { font-size:12px; color:var(--muted); margin-top:18px; }
+  section.chat { display:flex; flex-direction:column; min-height:0; }
+  #log { flex:1; overflow:auto; padding:20px; display:flex; flex-direction:column; gap:14px; }
+  .msg { max-width:720px; padding:12px 14px; border-radius:14px; white-space:normal; }
+  .msg.user { align-self:flex-end; background:var(--user); color:var(--user-ink); border-bottom-right-radius:4px; }
+  .msg.bot { align-self:flex-start; background:var(--panel); border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .msg.err { align-self:flex-start; background:#fbe9e7; color:#8a2b1d; border:1px solid #f0c2b9; }
+  .msg img { max-width:220px; border-radius:8px; display:block; margin-bottom:6px; }
+  .msg ul, .msg ol { margin:6px 0; padding-left:22px; }
+  .msg p { margin:6px 0; }
+  .starters { display:flex; flex-wrap:wrap; gap:8px; }
+  .starters button { border:1px solid var(--line); background:var(--panel); color:var(--ink);
+    padding:8px 12px; border-radius:999px; cursor:pointer; font:inherit; font-size:14px; }
+  .starters button:hover { border-color:var(--accent); }
+  form { display:flex; gap:8px; padding:12px 16px; border-top:1px solid var(--line); background:var(--panel); align-items:flex-end; }
+  textarea { flex:1; resize:none; padding:10px 12px; border:1px solid var(--line); border-radius:10px;
+    font:inherit; background:var(--bg); color:var(--ink); min-height:44px; max-height:160px; }
+  .btn { border:0; border-radius:10px; padding:0 16px; height:44px; font:inherit; cursor:pointer; }
+  .send { background:var(--accent); color:#fff; font-weight:600; }
+  .send:disabled { opacity:.5; cursor:wait; }
+  .photo { background:var(--accent-soft); color:var(--accent); }
+  .consent { align-self:stretch; max-width:720px; background:var(--accent-soft); border:1px solid var(--line);
+    border-radius:14px; padding:12px 14px; font-size:14px; }
+  .consent p { margin:0 0 8px; }
+  .consent button { font:inherit; font-size:14px; border:0; border-radius:8px; padding:6px 12px; cursor:pointer; margin-right:6px; }
+  .consent .yes { background:var(--accent); color:#fff; } .consent .no { background:var(--panel); color:var(--ink); border:1px solid var(--line); }
+  .toolnote { font-size:12.5px; color:var(--muted); font-style:italic; margin:2px 0 6px; }
+  .rate { display:flex; gap:6px; align-items:center; margin-top:8px; font-size:13px; color:var(--muted); }
+  .rate button { font:inherit; border:1px solid var(--line); background:var(--bg); border-radius:8px; padding:2px 10px; cursor:pointer; }
+  .rate button.on { border-color:var(--accent); background:var(--accent-soft); }
+  .privacy { font-size:12px; color:var(--muted); margin-top:12px; }
+  .privacy a { color:var(--accent); cursor:pointer; text-decoration:underline; }
+  .disclaimer { font-size:11px; color:var(--muted); text-align:center; padding:0 16px 8px; margin:0; background:var(--panel); }
+  .consent { border-left:4px solid var(--leaf); }
+  #preview { font-size:12px; color:var(--soil); padding:0 16px 6px; background:var(--panel); }
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; }
+    aside { border-right:0; border-bottom:1px solid var(--line); max-height:38vh; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌱 Shamba AI</h1>
+  <span>Ushauri wa kilimo unaotegemea sayansi na takwimu, wakati na mahali unapouhitaji ·
+    Science- and data-backed farm advice, when and where you need it</span>
+</header>
+<main>
+  <aside>
+    <h2>Taarifa za shamba · Farm profile</h2>
+    <label for="region">Mkoa · Region</label>
+    <select id="region">
+      <option value="">— chagua —</option>
+      <option>Arusha</option><option>Dar es Salaam</option><option>Dodoma</option><option>Geita</option>
+      <option>Iringa</option><option>Kagera</option><option>Katavi</option><option>Kigoma</option>
+      <option>Kilimanjaro</option><option>Lindi</option><option>Manyara</option><option>Mara</option>
+      <option>Mbeya</option><option>Morogoro</option><option>Mtwara</option><option>Mwanza</option>
+      <option>Njombe</option><option>Pwani</option><option>Rukwa</option><option>Ruvuma</option>
+      <option>Shinyanga</option><option>Simiyu</option><option>Singida</option><option>Songwe</option>
+      <option>Tabora</option><option>Tanga</option>
+      <option>Unguja (Zanzibar)</option><option>Pemba (Zanzibar)</option>
+    </select>
+    <label for="crop">Zao / Mifugo · Crop or livestock</label>
+    <input id="crop" type="text" placeholder="mf. mahindi, mpunga, korosho, kuku">
+    <label for="size">Ukubwa · Farm size</label>
+    <input id="size" type="text" placeholder="mf. ekari 2">
+    <label for="season">Msimu / hatua · Season or stage</label>
+    <input id="season" type="text" placeholder="mf. masika, kupanda, kuvuna">
+    <p class="hint">Taarifa hizi hutumwa pamoja na swali lako ili ushauri ufae eneo lako.
+      Photos of leaves or pests help diagnosis.</p>
+    <p class="privacy" id="privacy"></p>
+
+  </aside>
+  <section class="chat">
+    <div id="log">
+      <div class="msg bot">
+        <p><strong>Karibu!</strong> Pata ushauri wa kulinda mazao na mifugo yako dhidi ya wadudu, magonjwa
+        na mabadiliko ya tabianchi (mvua zisizotabirika, ukame, joto), na kuongeza tija ya shamba lako.
+        Andika kwa Kiswahili au English, au tuma picha ya jani au mdudu.</p>
+        <div class="starters" id="starters">
+          <button>Mvua zimechelewa msimu huu. Nipande mahindi lini?</button>
+          <button>Mahindi yangu yana viwavi ndani ya majani. Nifanye nini?</button>
+          <button>How can I protect my crops from drought?</button>
+          <button>Nitaongezaje mavuno bila gharama kubwa?</button>
+        </div>
+      </div>
+    </div>
+    <div id="preview"></div>
+    <form id="form">
+      <input id="file" type="file" accept="image/*" hidden>
+      <button type="button" class="btn photo" id="photoBtn" title="Ambatisha picha">📷</button>
+      <textarea id="input" rows="1" placeholder="Andika swali lako… / Type your question…"></textarea>
+      <button class="btn send" id="send">Tuma</button>
+    </form>
+    <p class="disclaimer">Ushauri huu unatolewa na AI. Kwa viuatilifu na dawa za mifugo, thibitisha na Afisa Ugani. · AI-generated advice: confirm pesticide and veterinary use with your extension officer.</p>
+  </section>
+</main>
+<script>
+const log = document.getElementById('log');
+const form = document.getElementById('form');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const fileInput = document.getElementById('file');
+const preview = document.getElementById('preview');
+const history = [];
+let pendingImage = null;
+
+const profile = () => ({
+  region: document.getElementById('region').value,
+  crop: document.getElementById('crop').value.trim(),
+  size: document.getElementById('size').value.trim(),
+  season: document.getElementById('season').value.trim(),
+});
+
+// Remember the profile between visits on this device.
+['region','crop','size','season'].forEach(id => {
+  const el = document.getElementById(id);
+  el.value = localStorage.getItem('shamba-' + id) || '';
+  el.addEventListener('change', () => localStorage.setItem('shamba-' + id, el.value));
+});
+
+// Consent: answers are stored for agronomist review only if the farmer agrees.
+let consent = localStorage.getItem('shamba-consent'); // 'yes' | 'no' | null
+function renderPrivacy() {
+  const p = document.getElementById('privacy');
+  p.innerHTML = consent === 'yes'
+    ? '🔒 Unashiriki maswali bila jina (namba za simu huondolewa). <a id="optout">Acha kushiriki</a>'
+    : '🔒 Maswali yako hayahifadhiwi. <a id="optin">Shiriki ili kuboresha huduma</a>';
+  p.querySelector('a').onclick = () => setConsent(consent === 'yes' ? 'no' : 'yes');
+}
+function setConsent(v) {
+  consent = v; localStorage.setItem('shamba-consent', v);
+  document.getElementById('consentBox')?.remove();
+  renderPrivacy();
+}
+function askConsent() {
+  if (consent) return;
+  const d = document.createElement('div');
+  d.className = 'consent'; d.id = 'consentBox';
+  d.innerHTML = `<p><strong>Ruhusa · Consent</strong><br>Je, unakubali maswali na majibu yako yahifadhiwe
+    <strong>bila jina lako</strong> ili wataalamu wa kilimo wayakague na kuboresha ushauri? Namba za simu huondolewa.
+    Picha hazihifadhiwi.<br><span style="color:var(--muted)">May we store your questions and answers anonymously so
+    agronomists can check and improve the advice? Phone numbers are removed; photos are not stored.</span></p>
+    <button class="yes">Ndiyo, nakubali</button><button class="no">Hapana</button>`;
+  d.querySelector('.yes').onclick = () => setConsent('yes');
+  d.querySelector('.no').onclick = () => setConsent('no');
+  log.prepend(d);
+}
+renderPrivacy();
+askConsent();
+
+async function rate(id, rating, box) {
+  box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.r === rating));
+  const res = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, rating }) });
+  box.querySelector('span').textContent = res.ok ? 'Asante! · Thanks' : 'Haikuhifadhiwa';
+}
+
+function esc(s) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// Small, safe markdown: escape first, then bold/italic, lists, paragraphs.
+function md(text) {
+  const lines = esc(text).split('\n');
+  let html = '', list = null;
+  const inline = s => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/(^|\W)_(.+?)_(?=\W|$)/g, '$1<em>$2</em>');
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    const ul = line.match(/^\s*[-*•]\s+(.*)/), ol = line.match(/^\s*\d+[.)]\s+(.*)/);
+    const kind = ul ? 'ul' : ol ? 'ol' : null;
+    if (kind !== list) { if (list) html += `</${list}>`; if (kind) html += `<${kind}>`; list = kind; }
+    if (kind) html += `<li>${inline((ul || ol)[1])}</li>`;
+    else if (line.replace(/^#+\s*/, '')) html += `<p>${inline(line.replace(/^#+\s*/, ''))}</p>`;
+  }
+  if (list) html += `</${list}>`;
+  return html;
+}
+
+function bubble(cls, html) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls;
+  d.innerHTML = html;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+  return d;
+}
+
+document.getElementById('photoBtn').onclick = () => fileInput.click();
+fileInput.onchange = () => {
+  const f = fileInput.files[0];
+  if (!f) return;
+  if (f.size > 8 * 1024 * 1024) { preview.textContent = 'Picha ni kubwa mno (max 8 MB).'; return; }
+  const r = new FileReader();
+  r.onload = () => {
+    const [meta, data] = r.result.split(',');
+    pendingImage = { media_type: meta.match(/data:(.*?);/)[1], data, url: r.result };
+    preview.textContent = '📎 ' + f.name + ' — itatumwa na ujumbe ujao (click 📷 to change)';
+  };
+  r.readAsDataURL(f);
+};
+
+document.getElementById('starters').addEventListener('click', e => {
+  if (e.target.tagName === 'BUTTON') { input.value = e.target.textContent; form.requestSubmit(); }
+});
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+});
+
+form.onsubmit = async e => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if ((!text && !pendingImage) || sendBtn.disabled) return;
+  const turn = { role: 'user', text };
+  let userHtml = '';
+  if (pendingImage) {
+    turn.image = { media_type: pendingImage.media_type, data: pendingImage.data };
+    userHtml += `<img src="${pendingImage.url}" alt="">`;
+  }
+  userHtml += esc(text);
+  bubble('user', userHtml);
+  history.push(turn);
+  input.value = ''; pendingImage = null; preview.textContent = ''; fileInput.value = '';
+  sendBtn.disabled = true;
+
+  const bot = bubble('bot', '<p><em>Inafikiri…</em></p>');
+  let answer = '', answerId = null, logged = false;
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ history, profile: profile(), consent: consent === 'yes' }),
+    });
+    if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!chunk.startsWith('data: ')) continue;
+        const ev = JSON.parse(chunk.slice(6));
+        if (ev.type === 'meta') { answerId = ev.id; logged = ev.logged; }
+        else if (ev.type === 'tool') {
+          const n = document.createElement('div'); n.className = 'toolnote';
+          n.textContent = '🔎 ' + ev.label + '…';
+          bot.parentNode.insertBefore(n, bot); log.scrollTop = log.scrollHeight;
+        }
+        else if (ev.type === 'text') { answer += ev.text; bot.innerHTML = md(answer); log.scrollTop = log.scrollHeight; }
+        else if (ev.type === 'error') { bubble('err', esc(ev.message)); }
+        else if (ev.type === 'done') {
+          if (logged && answerId) {
+            const r = document.createElement('div');
+            r.className = 'rate';
+            r.innerHTML = 'Je, ushauri huu umesaidia? <button data-r="up">👍</button><button data-r="down">👎</button><span></span>';
+            r.addEventListener('click', e => { if (e.target.dataset.r) rate(answerId, e.target.dataset.r, r); });
+            bot.appendChild(r);
+          }
+        }
+      }
+    }
+  } catch (err) {
+    bubble('err', 'Imeshindikana kuunganisha: ' + esc(String(err.message || err)));
+  }
+  if (answer) history.push({ role: 'assistant', text: answer });
+  else { bot.remove(); history.pop(); }
+  sendBtn.disabled = false;
+  input.focus();
+};
+</script>
+</body>
+</html>
